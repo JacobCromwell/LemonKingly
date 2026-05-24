@@ -87,7 +87,7 @@ class LevelManager {
             const levelData = await response.json();
             
             // Validate level data
-            if (!this.validateLevelData(levelData)) {
+            if (!ValidationUtils.validateLevelData(levelData).valid) {
                 throw new Error('Invalid level data format');
             }
 
@@ -99,22 +99,6 @@ class LevelManager {
             this.envManager.handleError(error, `loading level ${levelId}`);
             throw error;
         }
-    }
-
-    /**
-     * Validate level data structure
-     */
-    validateLevelData(levelData) {
-        const requiredFields = ['name', 'width', 'height', 'spawn', 'exit'];
-        
-        for (const field of requiredFields) {
-            if (!levelData.hasOwnProperty(field)) {
-                this.envManager.errorLog(`Missing required field: ${field}`);
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /**

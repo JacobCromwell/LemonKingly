@@ -141,7 +141,7 @@ class EditorFileHandler {
     async loadLevelData(data) {
         try {
             // Validate level data
-            if (!this.validateLevelData(data)) {
+            if (!ValidationUtils.validateLevelData(data).valid) {
                 throw new Error('Invalid level data format');
             }
 
@@ -248,35 +248,6 @@ class EditorFileHandler {
 
             img.src = dataURL;
         });
-    }
-
-    /**
-     * Validate level data structure
-     * @param {Object} data - Level data to validate
-     * @returns {boolean} True if valid
-     */
-    validateLevelData(data) {
-        const requiredFields = ['name', 'width', 'height', 'spawn', 'exit'];
-
-        for (const field of requiredFields) {
-            if (!data.hasOwnProperty(field)) {
-                this.envManager.errorLog(`Missing required field: ${field}`);
-                return false;
-            }
-        }
-
-        // Validate spawn and exit points
-        if (!data.spawn.x || !data.spawn.y) {
-            this.envManager.errorLog('Invalid spawn point');
-            return false;
-        }
-
-        if (!data.exit.x || !data.exit.y || !data.exit.width || !data.exit.height) {
-            this.envManager.errorLog('Invalid exit point');
-            return false;
-        }
-
-        return true;
     }
 
     /**

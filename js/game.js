@@ -53,6 +53,8 @@ class Game {
 
         // Add ESC key handler
         document.addEventListener('keydown', this.handleKeyDown.bind(this));
+
+        this.envManager = window.environmentManager;
     }
 
     showSettings() {
@@ -109,7 +111,7 @@ class Game {
                 const levelData = JSON.parse(e.target.result);
 
                 // Validate that this is a proper level file
-                if (!this.validateLevelData(levelData)) {
+                if (!ValidationUtils.validateLevelData(levelData).valid) {
                     alert('Invalid level file format. Please select a valid .json level file.');
                     return;
                 }
@@ -124,33 +126,6 @@ class Game {
             }
         };
         reader.readAsText(file);
-    }
-
-    // JRC TODO maybe remove this
-    validateLevelData(levelData) {
-        // Check for required properties
-        const requiredFields = ['name', 'width', 'height', 'spawn', 'exit'];
-
-        for (const field of requiredFields) {
-            if (!levelData.hasOwnProperty(field)) {
-                console.error(`Missing required field: ${field}`);
-                return false;
-            }
-        }
-
-        // Validate spawn and exit points
-        if (!levelData.spawn || typeof levelData.spawn.x !== 'number' || typeof levelData.spawn.y !== 'number') {
-            console.error('Invalid spawn point');
-            return false;
-        }
-
-        if (!levelData.exit || typeof levelData.exit.x !== 'number' || typeof levelData.exit.y !== 'number' ||
-            typeof levelData.exit.width !== 'number' || typeof levelData.exit.height !== 'number') {
-            console.error('Invalid exit point');
-            return false;
-        }
-
-        return true;
     }
 
     startLevel() {
@@ -321,7 +296,7 @@ class Game {
     // Updated loadCustomLevel method in js/game.js - Add IDT support
 
     loadCustomLevel(levelData) {
-        console.log('Loading custom level:', levelData);
+        this.envManager.devLog('Loading custom level:', levelData);
 
         // Create new level instance
         this.level = new Level();
@@ -344,7 +319,7 @@ class Game {
         // Apply saved zoom and camera settings
         if (levelData.zoom !== undefined) {
             this.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, levelData.zoom));
-            console.log('Applied saved zoom:', this.zoom);
+            this.envManager.devLog('Applied saved zoom:', this.zoom);
         } else {
             this.zoom = 1.0; // Default zoom for levels without zoom data
         }
@@ -353,7 +328,7 @@ class Game {
             this.camera.x = levelData.camera.x;
             this.camera.y = levelData.camera.y;
             this.clampCamera();
-            console.log('Applied saved camera position:', this.camera);
+            this.envManager.devLog('Applied saved camera position:', this.camera);
         } else {
             // Default camera behavior - center on spawn point
             this.centerCameraOnSpawn();
@@ -366,7 +341,7 @@ class Game {
             if (totalLemmings >= 1 && totalLemmings <= 100) {
                 this.level.totalLemmings = totalLemmings;
             } else {
-                console.warn('Invalid totalLemmings value:', totalLemmings, 'using default of 20');
+                this.envManager.errorLog('Invalid totalLemmings value:', totalLemmings, 'using default of 20');
                 this.level.totalLemmings = 20;
             }
 
@@ -414,18 +389,18 @@ class Game {
                 // NEW: Load IDT areas after terrain is loaded
                 if (levelData.idtAreas && Array.isArray(levelData.idtAreas)) {
                     this.terrain.loadIdtAreas(levelData.idtAreas);
-                    console.log('Loaded', levelData.idtAreas.length, 'IDT areas for gameplay');
+                    this.envManager.devLog('Loaded', levelData.idtAreas.length, 'IDT areas for gameplay');
                 }
             };
             terrainImg.onerror = () => {
-                console.error('Failed to load terrain image');
+                this.envManager.errorLog('Failed to load terrain image');
                 // Initialize with empty terrain if image fails to load
                 this.terrain.updateImageData();
 
                 // Still load IDT areas even if terrain image fails
                 if (levelData.idtAreas && Array.isArray(levelData.idtAreas)) {
                     this.terrain.loadIdtAreas(levelData.idtAreas);
-                    console.log('Loaded', levelData.idtAreas.length, 'IDT areas for gameplay (no terrain image)');
+                    this.envManager.devLog('Loaded', levelData.idtAreas.length, 'IDT areas for gameplay (no terrain image)');
                 }
             };
             terrainImg.src = levelData.terrain;
@@ -436,7 +411,7 @@ class Game {
             // Load IDT areas even without terrain image
             if (levelData.idtAreas && Array.isArray(levelData.idtAreas)) {
                 this.terrain.loadIdtAreas(levelData.idtAreas);
-                console.log('Loaded', levelData.idtAreas.length, 'IDT areas for gameplay (no terrain)');
+                this.envManager.devLog('Loaded', levelData.idtAreas.length, 'IDT areas for gameplay (no terrain)');
             }
         }
 
@@ -461,15 +436,14 @@ class Game {
         if (levelData.levelSettings && levelData.levelSettings.musicFile) {
             this.loadLevelMusic(levelData.levelSettings.musicFile);
         } else {
-            console.log('No music specified for this level');
+            this.envManager.devLog('No music specified for this level');
         }
 
-        console.log('Level loaded. Total lemmings:', this.level.totalLemmings, 'Required:', this.level.requiredLemmings, 'Spawn rate:', this.level.spawnRate);
-        console.log('Action counts:', this.level.actionCounts);
+        this.envManager.devLog('Level loaded. Total lemmings:', this.level.totalLemmings, 'Required:', this.level.requiredLemmings, 'Spawn rate:', this.level.spawnRate);
+        this.envManager.devLog('Action counts:', this.level.actionCounts);
 
-        // NEW: Log IDT information
         if (levelData.idtAreas && levelData.idtAreas.length > 0) {
-            console.log('IDT areas loaded:', levelData.idtAreas.length);
+            this.envManager.devLog('IDT areas loaded:', levelData.idtAreas.length);
         }
 
         this.level.initializeExitAnimation();
@@ -492,7 +466,7 @@ class Game {
             await window.musicManager.playTrack(musicPath, 2000);
 
         } catch (error) {
-            console.error('Failed to load level music:', musicPath, error);
+            this.envManager.errorLog('Failed to load level music:', musicPath, error);
             // Continue without music
         }
     }
@@ -633,7 +607,7 @@ class Game {
         this.nukeLemmingIndex = 0;
         this.lastNukeTime = Date.now();
 
-        console.log(`Nuke activated! Stopping future spawns. Will explode ${this.lemmings.length} existing lemmings sequentially.`);
+        this.envManager.devLog(`Nuke activated! Stopping future spawns. Will explode ${this.lemmings.length} existing lemmings sequentially.`);
     }
 
     // NEW: Process nuke timing during game loop
@@ -652,7 +626,7 @@ class Game {
                 if (lemming.state !== LemmingState.DEAD && lemming.state !== LemmingState.SAVED) {
                     // Apply exploder action to this lemming
                     if (lemming.applyAction(ActionType.EXPLODER)) {
-                        console.log(`Nuke: Applied exploder to lemming ${this.nukeLemmingIndex + 1}`);
+                        this.envManager.devLog(`Nuke: Applied exploder to lemming ${this.nukeLemmingIndex + 1}`);
                     }
 
                     this.nukeLemmingIndex++;
@@ -666,7 +640,7 @@ class Game {
 
             // All lemmings have been processed
             this.nukeInProgress = false;
-            console.log('Nuke sequence complete');
+            this.envManager.devLog('Nuke sequence complete');
         }
     }
 
@@ -680,7 +654,7 @@ class Game {
             // Countdown finished - start the game
             this.countdownActive = false;
             this.gameRunning = true;
-            console.log('Countdown finished - game started!');
+            this.envManager.devLog('Countdown finished - game started!');
         } else {
             // Update countdown number based on elapsed time
             const secondsRemaining = Math.ceil((this.countdownDuration - elapsedTime) / 1000);
@@ -747,7 +721,7 @@ class Game {
             document.body.classList.remove('game-paused');
         }
 
-        console.log(this.isPaused ? 'Game paused' : 'Game resumed');
+        this.envManager.devLog(this.isPaused ? 'Game paused' : 'Game resumed');
     }
 
     // Update pause button appearance
@@ -1122,7 +1096,7 @@ class Game {
         if (this.lemmingsSpawned < this.level.totalLemmings) {
             const currentTime = Date.now();
             if (currentTime - this.lastSpawnTime >= this.level.spawnRate) {
-                console.log('Spawning lemming', this.lemmingsSpawned + 1, 'at', this.level.spawnX, this.level.spawnY);
+                this.envManager.devLog('Spawning lemming', this.lemmingsSpawned + 1, 'at', this.level.spawnX, this.level.spawnY);
                 // Pass current zoom to lemming constructor
                 this.lemmings.push(new Lemming(this.level.spawnX, this.level.spawnY, this.zoom));
                 this.lemmingsSpawned++;
@@ -1186,19 +1160,6 @@ class Game {
 
     handleMinimapMouseUp(e) {
         this.isDraggingMinimap = false;
-    }
-
-    addParticle(x, y, color, vx, vy) {
-        let particle;
-        if (this.particlePool.length > 0) {
-            // Reuse particle from pool
-            particle = this.particlePool.pop();
-            particle.reset(x, y, color, vx, vy);
-        } else {
-            // Create new particle
-            particle = new Particle(x, y, color, vx, vy);
-        }
-        this.particles.push(particle);
     }
 
     setupMinimap() {
@@ -1304,7 +1265,7 @@ class Game {
     }
 
     continueWithFallback() {
-        console.log('Continuing with fallback graphics');
+        this.envManager.devLog('Continuing with fallback graphics');
         this.spritesLoaded = true; // Mark as loaded even with fallbacks
         this.hideLoadingScreen();
     }

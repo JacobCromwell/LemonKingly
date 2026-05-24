@@ -1,5 +1,7 @@
 /assets/music/*
 /node_modules/*
+/aws/
 .env
 package-lock.json
 *.xcf
+/awscliv2.zip

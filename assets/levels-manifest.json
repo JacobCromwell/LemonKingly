@@ -36,7 +36,7 @@
     {
       "id": "03Blockers",
       "name": "Fun Level 3",
-      "filename": "03Blockers.json",
+      "filename": "03blockers.json",
       "difficulty": "Easy",
       "description": "Sometimes blocking is the best way forward",
       "requiredLemmings": 10,
@@ -264,6 +264,21 @@
       "filename": "18Block and Blow.json",
       "difficulty": "Easy",
       "description": "Those are not hot tubs!",
+      "requiredLemmings": 10,
+      "totalLemmings": 20,
+      "estimatedTime": "2-3 minutes",
+      "tags": [
+        "beginner",
+        "fun",
+        "tutorial"
+      ]
+    },
+    {
+      "id": "19 Birdges over no water",
+      "name": "Bridges Over No Water",
+      "filename": "19 Birdges over no water.json",
+      "difficulty": "Easy",
+      "description": "",
       "requiredLemmings": 10,
       "totalLemmings": 20,
       "estimatedTime": "2-3 minutes",

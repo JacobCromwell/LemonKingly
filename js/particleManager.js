@@ -95,7 +95,7 @@ class ParticleManager {
             x + Math.random() * width - width / 2,
             y + Math.random() * height - height / 2,
             particleColor,
-            (Math.random() * 4 - 2) * this.direction, // Include direction
+            Math.random() * 4 - 2,
             Math.random() * 2 - 3
         );
     }

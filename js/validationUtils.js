@@ -53,7 +53,7 @@ class ValidationUtils {
                 }
             }
             
-            if (settings.requiredLemmings !== undefined) {
+            if (settings.requiredLemmings != null) {
                 if (typeof settings.requiredLemmings !== 'number' || 
                     settings.requiredLemmings < 1 || 
                     settings.requiredLemmings > settings.totalLemmings) {
@@ -61,7 +61,7 @@ class ValidationUtils {
                 }
             }
             
-            if (settings.spawnRate !== undefined) {
+            if (settings.spawnRate != null) {
                 if (typeof settings.spawnRate !== 'number' || 
                     settings.spawnRate < 250 || 
                     settings.spawnRate > 5000) {
@@ -77,7 +77,7 @@ class ValidationUtils {
                     errors.push(`Hazard ${index} is missing required properties`);
                 }
                 
-                const validTypes = ['lava', 'bearTrap', 'spikes'];
+                const validTypes = ['lava', 'bearTrap', 'spikes', 'water', 'acid'];
                 if (!validTypes.includes(hazard.type)) {
                     errors.push(`Hazard ${index} has invalid type: ${hazard.type}`);
                 }
